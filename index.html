@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1a1a1a">
+    <title>Brew Timer Pro ☕</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-dark: #1a1a1a;
+            --bg-card: #252525;
+            --accent: #c9a66b;
+            --accent-dark: #8b6914;
+            --text: #f5f5f5;
+            --text-dim: #888;
+            --success: #4ade80;
+            --warning: #fbbf24;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 420px;
+            margin: 0 auto;
+            padding: 20px;
+            padding-bottom: 100px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent), #e8d5b7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        header p {
+            color: var(--text-dim);
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+
+        /* Method Selector */
+        .method-selector {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .method-btn {
+            background: var(--bg-card);
+            border: 2px solid transparent;
+            border-radius: 16px;
+            padding: 16px 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .method-btn:hover {
+            background: #2d2d2d;
+        }
+
+        .method-btn.active {
+            border-color: var(--accent);
+            background: rgba(201, 166, 107, 0.1);
+        }
+
+        .method-btn .icon {
+            font-size: 2rem;
+            margin-bottom: 8px;
+        }
+
+        .method-btn .name {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .method-btn .time {
+            color: var(--text-dim);
+            font-size: 0.75rem;
+            margin-top: 4px;
+        }
+
+        /* Timer Display */
+        .timer-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 24px;
+        }
+
+        .timer-ring {
+            position: relative;
+            width: 280px;
+            height: 280px;
+        }
+
+        .timer-ring svg {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+
+        .timer-ring .bg {
+            fill: none;
+            stroke: var(--bg-card);
+            stroke-width: 12;
+        }
+
+        .timer-ring .progress {
+            fill: none;
+            stroke: var(--accent);
+            stroke-width: 12;
+            stroke-linecap: round;
+            stroke-dasharray: 816;
+            stroke-dashoffset: 0;
+            transition: stroke-dashoffset 0.5s ease;
+        }
+
+        .timer-ring .progress.warning {
+            stroke: var(--warning);
+        }
+
+        .timer-ring .progress.complete {
+            stroke: var(--success);
+        }
+
+        .timer-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .timer-display {
+            font-size: 3.5rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -2px;
+        }
+
+        .timer-label {
+            color: var(--text-dim);
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .step-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--bg-card);
+            transition: all 0.3s ease;
+        }
+
+        .step-dot.active {
+            background: var(--accent);
+            transform: scale(1.3);
+        }
+
+        .step-dot.complete {
+            background: var(--success);
+        }
+
+        /* Current Step */
+        .current-step {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .current-step h3 {
+            font-size: 1.1rem;
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+
+        .current-step p {
+            color: var(--text-dim);
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .control-btn {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            font-size: 1.5rem;
+        }
+
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-play {
+            background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+            color: var(--bg-dark);
+            width: 80px;
+            height: 80px;
+        }
+
+        .btn-play:hover {
+            filter: brightness(1.1);
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text);
+        }
+
+        .btn-secondary:hover {
+            background: #333;
+        }
+
+        /* Recipe Card */
+        .recipe-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .recipe-card h3 {
+            font-size: 1rem;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .recipe-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .recipe-item {
+            text-align: center;
+        }
+
+        .recipe-item .value {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .recipe-item .label {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            margin-top: 4px;
+        }
+
+        /* Tips */
+        .tips {
+            background: rgba(201, 166, 107, 0.1);
+            border: 1px solid rgba(201, 166, 107, 0.3);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .tips h4 {
+            font-size: 0.85rem;
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+
+        .tips ul {
+            list-style: none;
+            font-size: 0.85rem;
+            color: var(--text-dim);
+        }
+
+        .tips li {
+            margin-bottom: 6px;
+            padding-left: 16px;
+            position: relative;
+        }
+
+        .tips li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: var(--accent);
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .pulsing {
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+
+        /* Sound Toggle */
+        .sound-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--bg-card);
+            border: none;
+            border-radius: 50%;
+            width: 44px;
+            height: 44px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        /* PWA Install Banner */
+        .install-banner {
+            display: none;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-card);
+            padding: 16px 20px;
+            border-top: 1px solid #333;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 100;
+        }
+
+        .install-banner.show {
+            display: flex;
+        }
+
+        .install-banner p {
+            font-size: 0.9rem;
+        }
+
+        .install-btn {
+            background: var(--accent);
+            color: var(--bg-dark);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Complete Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-card);
+            border-radius: 24px;
+            padding: 32px;
+            text-align: center;
+            max-width: 320px;
+            margin: 20px;
+        }
+
+        .modal .icon {
+            font-size: 4rem;
+            margin-bottom: 16px;
+        }
+
+        .modal h2 {
+            font-size: 1.5rem;
+            margin-bottom: 8px;
+        }
+
+        .modal p {
+            color: var(--text-dim);
+            margin-bottom: 24px;
+        }
+
+        .modal button {
+            background: var(--accent);
+            color: var(--bg-dark);
+            border: none;
+            padding: 14px 32px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: var(--text-dim);
+            font-size: 0.8rem;
+        }
+
+        footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <button class="sound-toggle" id="soundToggle">🔔</button>
+
+    <div class="container">
+        <header>
+            <h1>☕ Brew Timer Pro</h1>
+            <p>Perfect coffee, every time</p>
+        </header>
+
+        <!-- Method Selector -->
+        <div class="method-selector">
+            <button class="method-btn active" data-method="pourover">
+                <div class="icon">☕</div>
+                <div class="name">Pour Over</div>
+                <div class="time">3:30 total</div>
+            </button>
+            <button class="method-btn" data-method="frenchpress">
+                <div class="icon">🫖</div>
+                <div class="name">French Press</div>
+                <div class="time">4:30 total</div>
+            </button>
+            <button class="method-btn" data-method="aeropress">
+                <div class="icon">💨</div>
+                <div class="name">AeroPress</div>
+                <div class="time">2:00 total</div>
+            </button>
+            <button class="method-btn" data-method="espresso">
+                <div class="icon">☕</div>
+                <div class="name">Espresso</div>
+                <div class="time">0:30 shot</div>
+            </button>
+        </div>
+
+        <!-- Timer Display -->
+        <div class="timer-container">
+            <div class="timer-ring">
+                <svg viewBox="0 0 280 280">
+                    <circle class="bg" cx="140" cy="140" r="130"/>
+                    <circle class="progress" id="progressRing" cx="140" cy="140" r="130"/>
+                </svg>
+                <div class="timer-center">
+                    <div class="timer-display" id="timerDisplay">3:30</div>
+                    <div class="timer-label" id="timerLabel">Total time</div>
+                    <div class="step-indicator" id="stepIndicator"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Current Step -->
+        <div class="current-step" id="currentStep">
+            <h3>Ready to brew</h3>
+            <p>Select a method and press play to start your perfect cup</p>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <button class="control-btn btn-secondary" id="resetBtn">↺</button>
+            <button class="control-btn btn-play" id="playBtn">▶</button>
+            <button class="control-btn btn-secondary" id="skipBtn">⏭</button>
+        </div>
+
+        <!-- Recipe Card -->
+        <div class="recipe-card" id="recipeCard">
+            <h3>📋 Recipe</h3>
+            <div class="recipe-grid" id="recipeGrid">
+                <div class="recipe-item">
+                    <div class="value">22g</div>
+                    <div class="label">Coffee</div>
+                </div>
+                <div class="recipe-item">
+                    <div class="value">350g</div>
+                    <div class="label">Water</div>
+                </div>
+                <div class="recipe-item">
+                    <div class="value">205°F</div>
+                    <div class="label">Temp</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tips -->
+        <div class="tips" id="tips">
+            <h4>💡 Pro Tips</h4>
+            <ul>
+                <li>Use freshly roasted beans (2-4 weeks old)</li>
+                <li>Grind right before brewing</li>
+                <li>Use filtered water for best flavor</li>
+            </ul>
+        </div>
+
+        <footer>
+            Made with ☕ by <a href="https://instagram.com/ryantagcoffee" target="_blank">@ryantagcoffee</a>
+        </footer>
+    </div>
+
+    <!-- Complete Modal -->
+    <div class="modal-overlay" id="completeModal">
+        <div class="modal">
+            <div class="icon">☕</div>
+            <h2>Brew Complete!</h2>
+            <p>Your coffee is ready. Enjoy!</p>
+            <button id="closeModal">Start Another</button>
+        </div>
+    </div>
+
+    <!-- Install Banner -->
+    <div class="install-banner" id="installBanner">
+        <p>📱 Add to Home Screen</p>
+        <button class="install-btn" id="installBtn">Install</button>
+    </div>
+
+    <script>
+        // Brew Methods Configuration
+        const methods = {
+            pourover: {
+                name: 'Pour Over',
+                recipe: { coffee: '22g', water: '350g', temp: '205°F' },
+                tips: [
+                    'Use medium-fine grind (like sea salt)',
+                    'Pour in slow, steady circles',
+                    'Keep the bed flat for even extraction'
+                ],
+                steps: [
+                    { name: 'Bloom', duration: 45, instruction: 'Pour 50g water, let it bloom. Coffee should bubble and release CO2.' },
+                    { name: 'First Pour', duration: 30, instruction: 'Pour up to 150g in slow circles from center outward.' },
+                    { name: 'Second Pour', duration: 30, instruction: 'Pour up to 250g. Keep water level consistent.' },
+                    { name: 'Final Pour', duration: 30, instruction: 'Pour to 350g. Let it draw down completely.' },
+                    { name: 'Drawdown', duration: 75, instruction: 'Wait for complete drawdown. Should finish around 3:30.' }
+                ]
+            },
+            frenchpress: {
+                name: 'French Press',
+                recipe: { coffee: '30g', water: '500g', temp: '200°F' },
+                tips: [
+                    'Use coarse grind (like breadcrumbs)',
+                    'Don\'t press too hard at the end',
+                    'Serve immediately to prevent over-extraction'
+                ],
+                steps: [
+                    { name: 'Add Water', duration: 10, instruction: 'Pour all 500g of water over grounds.' },
+                    { name: 'Stir', duration: 10, instruction: 'Give it a gentle stir to saturate all grounds.' },
+                    { name: 'Steep', duration: 240, instruction: 'Place lid on (don\'t press). Let it steep for 4 minutes.' },
+                    { name: 'Press', duration: 10, instruction: 'Slowly press the plunger down. Pour and enjoy!' }
+                ]
+            },
+            aeropress: {
+                name: 'AeroPress',
+                recipe: { coffee: '17g', water: '220g', temp: '185°F' },
+                tips: [
+                    'Use fine-medium grind',
+                    'Inverted method prevents dripping',
+                    'Experiment with different recipes'
+                ],
+                steps: [
+                    { name: 'Add Water', duration: 10, instruction: 'Pour 220g water over grounds (inverted method).' },
+                    { name: 'Stir', duration: 10, instruction: 'Stir vigorously for 10 seconds.' },
+                    { name: 'Steep', duration: 60, instruction: 'Let it steep. Attach filter cap with rinsed filter.' },
+                    { name: 'Flip & Press', duration: 40, instruction: 'Flip onto mug. Press slowly for 30-40 seconds.' }
+                ]
+            },
+            espresso: {
+                name: 'Espresso',
+                recipe: { coffee: '18g', water: '36g', temp: '200°F' },
+                tips: [
+                    'Use very fine grind (like powdered sugar)',
+                    'Tamp evenly with 30lbs pressure',
+                    'Shot should flow like warm honey'
+                ],
+                steps: [
+                    { name: 'Pre-infusion', duration: 5, instruction: 'First drops should appear. Low pressure saturation.' },
+                    { name: 'Extraction', duration: 25, instruction: 'Full pressure extraction. Watch for tiger striping.' }
+                ]
+            }
+        };
+
+        // State
+        let currentMethod = 'pourover';
+        let currentStepIndex = 0;
+        let isRunning = false;
+        let isPaused = false;
+        let timeRemaining = 0;
+        let stepTimeRemaining = 0;
+        let totalTime = 0;
+        let intervalId = null;
+        let soundEnabled = true;
+
+        // DOM Elements
+        const timerDisplay = document.getElementById('timerDisplay');
+        const timerLabel = document.getElementById('timerLabel');
+        const progressRing = document.getElementById('progressRing');
+        const stepIndicator = document.getElementById('stepIndicator');
+        const currentStepEl = document.getElementById('currentStep');
+        const recipeGrid = document.getElementById('recipeGrid');
+        const tipsEl = document.getElementById('tips');
+        const playBtn = document.getElementById('playBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const skipBtn = document.getElementById('skipBtn');
+        const soundToggle = document.getElementById('soundToggle');
+        const completeModal = document.getElementById('completeModal');
+        const closeModal = document.getElementById('closeModal');
+
+        // Audio Context for sounds
+        let audioContext;
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playBeep(frequency = 800, duration = 200, type = 'sine') {
+            if (!soundEnabled) return;
+            initAudio();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            oscillator.frequency.value = frequency;
+            oscillator.type = type;
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration / 1000);
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration / 1000);
+        }
+
+        function playStepComplete() {
+            playBeep(600, 150);
+            setTimeout(() => playBeep(800, 150), 150);
+        }
+
+        function playBrewComplete() {
+            playBeep(600, 200);
+            setTimeout(() => playBeep(800, 200), 200);
+            setTimeout(() => playBeep(1000, 300), 400);
+        }
+
+        // Haptic Feedback
+        function vibrate(pattern = [50]) {
+            if (navigator.vibrate) {
+                navigator.vibrate(pattern);
+            }
+        }
+
+        // Format time
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        // Calculate total time
+        function getTotalTime(method) {
+            return methods[method].steps.reduce((acc, step) => acc + step.duration, 0);
+        }
+
+        // Update UI
+        function updateMethodUI() {
+            const method = methods[currentMethod];
+            
+            // Update recipe
+            const recipe = method.recipe;
+            recipeGrid.innerHTML = `
+                <div class="recipe-item">
+                    <div class="value">${recipe.coffee}</div>
+                    <div class="label">Coffee</div>
+                </div>
+                <div class="recipe-item">
+                    <div class="value">${recipe.water}</div>
+                    <div class="label">Water</div>
+                </div>
+                <div class="recipe-item">
+                    <div class="value">${recipe.temp}</div>
+                    <div class="label">Temp</div>
+                </div>
+            `;
+
+            // Update tips
+            tipsEl.innerHTML = `
+                <h4>💡 Pro Tips</h4>
+                <ul>
+                    ${method.tips.map(tip => `<li>${tip}</li>`).join('')}
+                </ul>
+            `;
+
+            // Update step indicator
+            stepIndicator.innerHTML = method.steps.map((_, i) => 
+                `<div class="step-dot" data-step="${i}"></div>`
+            ).join('');
+
+            // Update timer
+            totalTime = getTotalTime(currentMethod);
+            timeRemaining = totalTime;
+            timerDisplay.textContent = formatTime(totalTime);
+            timerLabel.textContent = 'Total time';
+            progressRing.style.strokeDashoffset = 0;
+
+            // Reset current step
+            currentStepEl.innerHTML = `
+                <h3>Ready to brew</h3>
+                <p>Press play to start your ${method.name}</p>
+            `;
+        }
+
+        function updateTimerUI() {
+            timerDisplay.textContent = formatTime(stepTimeRemaining);
+            
+            const step = methods[currentMethod].steps[currentStepIndex];
+            const progress = 1 - (stepTimeRemaining / step.duration);
+            const circumference = 816; // 2 * PI * 130
+            progressRing.style.strokeDashoffset = circumference * (1 - progress);
+
+            // Warning state when <10 seconds
+            if (stepTimeRemaining <= 10 && stepTimeRemaining > 0) {
+                progressRing.classList.add('warning');
+                progressRing.classList.remove('complete');
+            } else {
+                progressRing.classList.remove('warning');
+            }
+
+            // Update step dots
+            const dots = stepIndicator.querySelectorAll('.step-dot');
+            dots.forEach((dot, i) => {
+                dot.classList.remove('active', 'complete');
+                if (i < currentStepIndex) dot.classList.add('complete');
+                if (i === currentStepIndex) dot.classList.add('active');
+            });
+        }
+
+        function updateCurrentStep() {
+            const step = methods[currentMethod].steps[currentStepIndex];
+            currentStepEl.innerHTML = `
+                <h3>${step.name}</h3>
+                <p>${step.instruction}</p>
+            `;
+            timerLabel.textContent = step.name;
+        }
+
+        // Timer logic
+        function startTimer() {
+            if (isRunning && !isPaused) return;
+            
+            initAudio();
+            
+            if (!isRunning) {
+                // Fresh start
+                currentStepIndex = 0;
+                stepTimeRemaining = methods[currentMethod].steps[0].duration;
+                timeRemaining = totalTime;
+                updateCurrentStep();
+            }
+            
+            isRunning = true;
+            isPaused = false;
+            playBtn.textContent = '⏸';
+            
+            intervalId = setInterval(() => {
+                stepTimeRemaining--;
+                timeRemaining--;
+                
+                updateTimerUI();
+                
+                // Step complete
+                if (stepTimeRemaining <= 0) {
+                    vibrate([100, 50, 100]);
+                    
+                    if (currentStepIndex < methods[currentMethod].steps.length - 1) {
+                        playStepComplete();
+                        currentStepIndex++;
+                        stepTimeRemaining = methods[currentMethod].steps[currentStepIndex].duration;
+                        updateCurrentStep();
+                    } else {
+                        // Brew complete
+                        completeBrewTimer();
+                    }
+                }
+                
+                // Tick sound at 3, 2, 1
+                if (stepTimeRemaining <= 3 && stepTimeRemaining > 0) {
+                    playBeep(400, 100);
+                    vibrate([30]);
+                }
+            }, 1000);
+        }
+
+        function pauseTimer() {
+            if (!isRunning || isPaused) return;
+            isPaused = true;
+            playBtn.textContent = '▶';
+            clearInterval(intervalId);
+        }
+
+        function resetTimer() {
+            isRunning = false;
+            isPaused = false;
+            clearInterval(intervalId);
+            playBtn.textContent = '▶';
+            currentStepIndex = 0;
+            progressRing.classList.remove('warning', 'complete');
+            updateMethodUI();
+        }
+
+        function skipStep() {
+            if (!isRunning) return;
+            
+            if (currentStepIndex < methods[currentMethod].steps.length - 1) {
+                timeRemaining -= stepTimeRemaining;
+                currentStepIndex++;
+                stepTimeRemaining = methods[currentMethod].steps[currentStepIndex].duration;
+                updateCurrentStep();
+                updateTimerUI();
+                vibrate([50]);
+            }
+        }
+
+        function completeBrewTimer() {
+            clearInterval(intervalId);
+            isRunning = false;
+            playBtn.textContent = '▶';
+            progressRing.classList.add('complete');
+            playBrewComplete();
+            vibrate([200, 100, 200, 100, 200]);
+            completeModal.classList.add('show');
+        }
+
+        // Event Listeners
+        document.querySelectorAll('.method-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.method-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentMethod = btn.dataset.method;
+                resetTimer();
+            });
+        });
+
+        playBtn.addEventListener('click', () => {
+            if (isRunning && !isPaused) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        });
+
+        resetBtn.addEventListener('click', resetTimer);
+        skipBtn.addEventListener('click', skipStep);
+
+        soundToggle.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundToggle.textContent = soundEnabled ? '🔔' : '🔕';
+        });
+
+        closeModal.addEventListener('click', () => {
+            completeModal.classList.remove('show');
+            resetTimer();
+        });
+
+        // PWA Install
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installBanner').classList.add('show');
+        });
+
+        document.getElementById('installBtn').addEventListener('click', async () => {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                deferredPrompt = null;
+                document.getElementById('installBanner').classList.remove('show');
+            }
+        });
+
+        // Wake Lock (keep screen on during brew)
+        let wakeLock = null;
+        async function requestWakeLock() {
+            try {
+                if ('wakeLock' in navigator) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                }
+            } catch (err) {
+                console.log('Wake Lock error:', err);
+            }
+        }
+
+        // Initialize
+        updateMethodUI();
+
+        // Request wake lock when timer starts
+        const originalStartTimer = startTimer;
+        startTimer = function() {
+            requestWakeLock();
+            originalStartTimer();
+        };
+    </script>
+</body>
+</html>
